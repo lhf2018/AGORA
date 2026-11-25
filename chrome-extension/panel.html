@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agora</title>
+  <link rel="stylesheet" href="panel.css">
+  <script src="panel.js" defer></script>
+</head>
+<body>
+  <header>
+    <strong>Agora</strong>
+    <a id="web-link" href="http://localhost:5000/" target="_blank" rel="noopener noreferrer">在新标签页打开 ↗</a>
+  </header>
+  <main>
+    <section id="connection">
+      <p id="connection-status" role="status">正在连接本地 Agora…</p>
+      <button id="retry" type="button" hidden>重试连接</button>
+    </section>
+    <iframe id="agora" title="Agora 工作台" hidden
+      sandbox="allow-same-origin allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads"
+      allow="clipboard-write http://localhost:5000"></iframe>
+  </main>
+</body>
+</html>

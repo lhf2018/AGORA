@@ -278,6 +278,13 @@
     </style>
 </head>
 <body class="h-full font-sans text-mist-50 antialiased">
+<dialog id="deleteSourceDialog" class="w-11/12 max-w-sm rounded-xl border border-white/10 bg-ink-800 p-5 text-mist-50 backdrop:bg-black/60" aria-labelledby="deleteSourceMessage">
+    <p id="deleteSourceMessage" class="mb-4 text-sm"></p>
+    <form method="dialog" class="flex justify-end gap-2">
+        <button class="admin-btn admin-btn-ghost" value="cancel" autofocus>取消</button>
+        <button class="admin-btn admin-btn-ghost text-red-300" value="delete">删除</button>
+    </form>
+</dialog>
 <div class="relative mx-auto max-w-6xl px-4 pb-16 pt-6 sm:px-6 lg:px-8">
 
     <!-- Top bar -->
@@ -2329,10 +2336,24 @@
         });
         adminList.querySelectorAll('[data-admin-del]').forEach(btn => {
             btn.addEventListener('click', async () => {
-                if (!confirm(`删除自定义源「${btn.dataset.adminDel}」？`)) return;
+                if (!await confirmSourceDeletion(btn.dataset.adminDel)) return;
                 await fetch(`/api/admin/sources/${encodeURIComponent(btn.dataset.adminDel)}`, { method: 'DELETE' });
                 loadAdminSources();
             });
+        });
+    }
+
+    function confirmSourceDeletion(name) {
+        const message = `删除自定义源「${name}」？`;
+        if (window.self === window.top) return confirm(message);
+
+        const dialog = document.getElementById('deleteSourceDialog');
+        if (dialog.open) return false;
+        document.getElementById('deleteSourceMessage').textContent = message;
+        dialog.returnValue = '';
+        return new Promise(resolve => {
+            dialog.addEventListener('close', () => resolve(dialog.returnValue === 'delete'), { once: true });
+            dialog.showModal();
         });
     }
 

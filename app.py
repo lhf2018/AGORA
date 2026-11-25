@@ -1,6 +1,7 @@
 # app.py
 import os
 import re
+import sys
 import time
 import threading
 import concurrent.futures
@@ -8,12 +9,13 @@ from copy import deepcopy
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from html import unescape
-from urllib.parse import urlparse, parse_qs, unquote
+from urllib.parse import urlparse, parse_qs, quote, unquote
 
 import feedparser
 import requests
 from flask import Flask, render_template, jsonify, request, Response
 from flask_caching import Cache
+from werkzeug.serving import make_server
 
 from config import (
     THINK_TANKS_CONFIG,
@@ -930,9 +932,11 @@ def get_briefing_markdown():
     download = request.args.get('download') == '1'
     headers = {}
     if download:
-        label = briefing_window_label(payload.get('days') or 1)
+        window_days = payload.get('days') or 1
+        filename = quote(f'agora-briefing-{briefing_window_label(window_days)}.md', safe='')
         headers['Content-Disposition'] = (
-            f'attachment; filename="agora-briefing-{label}.md"'
+            f'attachment; filename="agora-briefing-{window_days}d.md"; '
+            f"filename*=UTF-8''{filename}"
         )
     return Response(md, mimetype='text/markdown; charset=utf-8', headers=headers)
 
@@ -1526,7 +1530,7 @@ def admin_fetch_one(name):
     return jsonify({'ok': True, 'fetching': True, 'name': name})
 
 
-if __name__ == '__main__':
+def initialize_service():
     os.makedirs('templates', exist_ok=True)
     os.makedirs('data', exist_ok=True)
     sources = get_runtime_sources()
@@ -1534,5 +1538,15 @@ if __name__ == '__main__':
     print(f'覆盖国家和地区: {len(runtime_stats(sources)["country_stats"])} 个')
     db.init_db()
     bootstrap()
-    # use_reloader=False：避免双进程重复抓取；定时线程已在 bootstrap 中启动
-    app.run(debug=True, host='0.0.0.0', port=5000, use_reloader=False)
+
+
+if __name__ == '__main__':
+    if sys.argv[1:] == ['--chrome']:
+        # 先占用端口，再初始化，避免多个侧栏同时启动抓取任务。
+        with make_server('127.0.0.1', 5000, app, threaded=True) as server:
+            initialize_service()
+            server.serve_forever()
+    else:
+        initialize_service()
+        # use_reloader=False：避免双进程重复抓取；定时线程已在 bootstrap 中启动
+        app.run(debug=True, host='0.0.0.0', port=5000, use_reloader=False)

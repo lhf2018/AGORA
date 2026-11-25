@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "Agora",
+  "version": "1.1.0",
+  "description": "在 Chrome 侧栏直接使用本地 Agora。",
+  "minimum_chrome_version": "115",
+  "permissions": ["sidePanel", "nativeMessaging"],
+  "host_permissions": ["http://localhost/*"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "打开 Agora 侧栏"
+  },
+  "side_panel": {
+    "default_path": "panel.html"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; connect-src http://localhost:5000; frame-src http://localhost:5000"
+  }
+}

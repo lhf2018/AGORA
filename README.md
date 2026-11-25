@@ -81,6 +81,22 @@ python app.py
 .\scripts\install-git-hooks.ps1
 ```
 
+## Chrome 扩展
+
+1. 按上面的步骤安装 Agora 依赖。Windows 用户可以在仓库目录运行以下命令，为当前账户注册 Chrome 启动器。注册一次后，打开 Agora 侧栏时会按需在后台启动本地服务。
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\scripts\install-chrome-host.ps1
+   ```
+
+2. 在 Chrome 115 或更新版本打开 `chrome://extensions`，启用「开发者模式」。
+3. 点击「加载已解压的扩展程序」，选择仓库中的 `chrome-extension` 目录。已经安装旧版时，点击 Agora 扩展的重新加载按钮。
+4. 在工具栏的扩展菜单中选择 **Agora** 打开侧栏。固定图标后，点击图标即可打开。
+
+Windows 自动启动的服务监听本机 `http://localhost:5000`，关闭侧栏或 Chrome 后仍可从网页版访问。移动项目目录后需要重新注册启动器并从新目录加载扩展。也可以用 `python app.py` 手动启动服务，扩展会直接连接。
+
+侧栏可直接使用决策简报、认知、财报、透镜、收藏和源管理。点击「在新标签页打开」可切到完整网页版。同一 Chrome 配置下，通过 `http://localhost:5000` 打开网页版和侧栏时，收藏及已读状态共用。
+
 ## 使用
 
 | 视图 | 说明 |
@@ -109,6 +125,7 @@ Think-Tank-Aggregation/
 ├── templates/
 │   ├── index.html
 │   └── briefing_share.html
+├── chrome-extension/   # Chrome 侧栏扩展
 ├── data/               # aggregator.db（运行后生成，已 gitignore）
 ├── scripts/
 │   ├── init_db.py
