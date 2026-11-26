@@ -27,7 +27,8 @@ $manifestPath = Join-Path $manifestDirectory 'com.agora.local.json'
 $manifest = @{
     name = 'com.agora.local'
     description = 'Starts the local Agora service for the Chrome extension'
-    path = (Join-Path $PSScriptRoot 'agora-chrome-host.cmd')
+    path = $python
+    args = @((Join-Path $PSScriptRoot 'agora-chrome-host.py'))
     type = 'stdio'
     allowed_origins = @("chrome-extension://$extensionId/")
 }
