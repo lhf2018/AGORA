@@ -4,6 +4,8 @@ const connection = document.querySelector('#connection');
 const status = document.querySelector('#connection-status');
 const retry = document.querySelector('#retry');
 const serviceStatusUrl = new URL('api/articles/status', agoraUrl);
+const sidePanelUrl = new URL(agoraUrl);
+sidePanelUrl.searchParams.set('layout', 'side-panel');
 
 async function isAgoraReady() {
   try {
@@ -36,29 +38,34 @@ async function startAgora() {
     result = await chrome.runtime.sendNativeMessage('com.agora.local', { action: 'start' });
   } catch (error) {
     console.warn('Agora launcher could not be reached', error);
-    return '请先运行项目中的 scripts/install-chrome-host.ps1 来启用自动启动，或手动运行 start.bat。';
+    return '请先注册 Chrome 启动器。Windows 运行 scripts/install-chrome-host.ps1，macOS 运行 venv/bin/python scripts/install-chrome-host.py。';
   }
-  if (!result.ok || !(await waitForAgora())) {
-    return 'Agora 启动失败。请查看项目 data/chrome-launch.log，或手动运行 start.bat。';
+  if (!result?.ok || !(await waitForAgora())) {
+    return 'Agora 启动失败。请查看 data/chrome-launch.log，或在虚拟环境中运行 python app.py。';
   }
   return '';
 }
 
 async function connect() {
   retry.hidden = true;
+  connection.classList.remove('has-error');
   status.textContent = '正在连接本地 Agora…';
 
   const error = await isAgoraReady() ? '' : await startAgora();
   if (error) {
     status.textContent = error;
+    connection.classList.add('has-error');
     retry.hidden = false;
     return;
   }
 
-  frame.src = agoraUrl;
+  status.textContent = '正在加载 Agora 页面…';
+  frame.src = sidePanelUrl.href;
   frame.hidden = false;
-  connection.hidden = true;
 }
 
+frame.addEventListener('load', () => {
+  if (!frame.hidden) connection.hidden = true;
+});
 retry.addEventListener('click', connect);
 connect();

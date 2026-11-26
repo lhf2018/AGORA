@@ -565,6 +565,7 @@ def query_articles(
     q=None,
     fetch_all=False,
     limit=None,
+    published_window=None,
 ):
     """Query articles with filters. When fetch_all/topic/q, return full list for caller.
 
@@ -585,7 +586,11 @@ def query_articles(
         days_n = int(days) if days not in (None, '', 'all') else None
     except (TypeError, ValueError):
         days_n = None
-    if days_n and days_n > 0:
+    if published_window:
+        clauses.append("COALESCE(NULLIF(published_at, ''), fetched_at) >= ?")
+        clauses.append("COALESCE(NULLIF(published_at, ''), fetched_at) < ?")
+        params.extend(published_window)
+    elif days_n and days_n > 0:
         cutoff = (datetime.utcnow() - timedelta(days=days_n)).isoformat()
         # 有发布时间用 published_at；缺失时用抓取时间兜底
         clauses.append(

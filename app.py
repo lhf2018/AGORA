@@ -13,7 +13,7 @@ from urllib.parse import urlparse, parse_qs, quote, unquote
 
 import feedparser
 import requests
-from flask import Flask, render_template, jsonify, request, Response
+from flask import Flask, render_template, jsonify, request, Response, send_from_directory
 from flask_caching import Cache
 from werkzeug.serving import make_server
 
@@ -658,10 +658,10 @@ def backfill_article_taxonomy():
     return updated
 
 
-def build_briefing(days=1):
+def build_briefing(days=1, published_window=None):
     """今日简报：按领域取同题合并后的要点 + 议题热点。"""
     days = max(1, min(int(days or 1), 3))
-    rows = db.query_articles(days=days, fetch_all=True, limit=600)
+    rows = db.query_articles(days=days, fetch_all=True, limit=600, published_window=published_window)
     clusters = quality.cluster_articles(rows)
     cards = [quality.cluster_to_card(c) for c in clusters]
 
@@ -711,7 +711,7 @@ def build_briefing(days=1):
                 'items': picked,
             })
 
-    topics_payload = extract_topics(days=max(days, 1), limit=10)
+    topics_payload = {} if published_window else extract_topics(days=max(days, 1), limit=10)
     earnings_rows = [
         a for a in cards
         if (a.get('source_type') or '') == 'earnings'
@@ -867,7 +867,7 @@ def briefing_to_markdown(payload):
 
 
 
-def get_briefing_payload(days=1):
+def get_briefing_payload(days=1, today=False):
     """Shared loader for JSON / Markdown / share page (decision mode)."""
     days = max(1, min(int(days or 1), 3))
     if db.article_count() == 0:
@@ -888,10 +888,21 @@ def get_briefing_payload(days=1):
                 'reading_path': [],
             },
         }
-    cache_key = f'briefing_decision:{days}'
+    published_window = None
+    if today:
+        beijing_timezone = timezone(timedelta(hours=8))
+        beijing_midnight = datetime.now(beijing_timezone).replace(
+            hour=0, minute=0, second=0, microsecond=0
+        )
+        next_midnight = beijing_midnight + timedelta(days=1)
+        published_window = tuple(
+            bound.astimezone(timezone.utc).replace(tzinfo=None).isoformat()
+            for bound in (beijing_midnight, next_midnight)
+        )
+    cache_key = f'briefing_decision:{days}:{published_window}'
     payload = cache.get(cache_key)
     if payload is None:
-        payload = cognition.build_decision_briefing(build_briefing(days=days))
+        payload = cognition.build_decision_briefing(build_briefing(days=days, published_window=published_window))
         cache.set(cache_key, payload, timeout=90)
     out = dict(payload)
     out['loading'] = False
@@ -903,7 +914,12 @@ def get_briefing_payload(days=1):
 
 @app.route('/')
 def index():
-    return render_template('index.html')
+    return render_template('index.html', side_panel=request.args.get('layout') == 'side-panel')
+
+
+@app.route('/static/side-panel-theme.css')
+def side_panel_theme():
+    return send_from_directory(os.path.join(app.root_path, 'chrome-extension'), 'theme.css')
 
 
 @app.route('/share/briefing')
@@ -1134,8 +1150,9 @@ def feeds_health():
 
 @app.route('/api/briefing')
 def get_briefing():
-    days = request.args.get('days', 1, type=int)
-    payload = get_briefing_payload(days)
+    today = request.args.get('today') == '1'
+    days = 1 if today else request.args.get('days', 1, type=int)
+    payload = get_briefing_payload(days, today=today)
     if payload.get('loading') and not _fetch_in_progress:
         start_background_fetch(force_all=True)
     return jsonify(payload)

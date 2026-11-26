@@ -1,8 +1,7 @@
 :root {
-  color-scheme: dark;
   font: 14px/1.5 system-ui, "Microsoft YaHei", sans-serif;
-  color: #f4f1ea;
-  background: #07080a;
+  color: rgb(var(--mist-50));
+  background: rgb(var(--ink-950));
 }
 
 body {
@@ -17,18 +16,25 @@ header {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 10px 14px;
-  border-bottom: 1px solid #2a313c;
-  background: #14171d;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--panel-line);
+  background: rgb(var(--ink-950));
 }
 
 a {
-  color: #dfba74;
+  color: rgb(var(--brass));
   font-size: 12px;
   text-underline-offset: 3px;
 }
 
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
 main {
+  position: relative;
   flex: 1;
   min-height: 0;
 }
@@ -41,11 +47,42 @@ iframe {
 }
 
 #connection {
-  margin: 16px;
-  padding: 16px;
-  border: 1px solid #2a313c;
+  position: absolute;
+  inset: 12px 12px auto;
+  padding: 14px;
+  border: 1px solid var(--panel-line);
   border-radius: 12px;
-  background: #14171d;
+  background: rgb(var(--ink-800));
+  overflow-wrap: anywhere;
+}
+
+#connection.has-error {
+  border-color: rgb(var(--status-error));
+}
+
+#connection:not(.has-error) #connection-status {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+#connection:not(.has-error) #connection-status::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border: 2px solid var(--panel-line);
+  border-top-color: rgb(var(--brass));
+  border-radius: 50%;
+  animation: spin .75s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #connection:not(.has-error) #connection-status::before { animation: none; }
 }
 
 #connection-status {
@@ -57,8 +94,8 @@ button {
   padding: 6px 12px;
   border: 0;
   border-radius: 6px;
-  background: #dfba74;
-  color: #07080a;
+  background: rgb(var(--brass));
+  color: rgb(var(--ink-950));
   font: inherit;
   cursor: pointer;
 }

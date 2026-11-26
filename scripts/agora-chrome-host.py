@@ -3,15 +3,27 @@
 import json
 import os
 from pathlib import Path
+import socket
 import struct
 import subprocess
 import sys
 
 
 def start_service():
+    try:
+        with socket.create_connection(('127.0.0.1', 5000), timeout=0.5):
+            return
+    except OSError:
+        pass
+
     root = Path(__file__).resolve().parent.parent
     log_path = root / 'data' / 'chrome-launch.log'
     log_path.parent.mkdir(exist_ok=True)
+    if os.name == 'nt':
+        process_options = {'creationflags': subprocess.CREATE_NO_WINDOW}
+    else:
+        process_options = {'start_new_session': True}
+
     with log_path.open('ab') as log:
         subprocess.Popen(
             [sys.executable, '-u', str(root / 'app.py'), '--chrome'],
@@ -20,7 +32,7 @@ def start_service():
             stdin=subprocess.DEVNULL,
             stdout=log,
             stderr=subprocess.STDOUT,
-            creationflags=subprocess.CREATE_NO_WINDOW,
+            **process_options,
         )
 
 

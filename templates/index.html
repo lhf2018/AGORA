@@ -9,6 +9,9 @@
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
+        {% if side_panel %}
+        const panelColor = name => `rgb(var(--${name}) / <alpha-value>)`;
+        {% endif %}
         tailwind.config = {
             theme: {
                 extend: {
@@ -17,6 +20,16 @@
                         sans: ['Noto Sans SC', 'system-ui', 'sans-serif'],
                     },
                     colors: {
+                        {% if side_panel %}
+                        white: panelColor('edge'),
+                        ink: Object.fromEntries([950, 900, 800, 700, 600].map(n => [n, panelColor('ink-' + n)])),
+                        mist: Object.fromEntries([50, 100, 200, 300, 400, 500, 600].map(n => [n, panelColor('mist-' + n)])),
+                        brass: panelColor('brass'),
+                        red: Object.fromEntries([300, 400].map(n => [n, panelColor('status-error')])),
+                        emerald: Object.fromEntries([300, 400, 500].map(n => [n, panelColor('status-good')])),
+                        sky: Object.fromEntries([300, 500].map(n => [n, panelColor('status-info')])),
+                        amber: { 400: panelColor('brass') },
+                        {% else %}
                         ink: {
                             950: '#07080a',
                             900: '#0c0e12',
@@ -36,6 +49,7 @@
                             dim: '#9a7a3d',
                             soft: 'rgba(198, 161, 91, 0.14)',
                         },
+                        {% endif %}
                     },
                     boxShadow: {
                         panel: '0 24px 60px rgba(0,0,0,0.45)',
@@ -276,8 +290,12 @@
             color: #8f8778;
         }
     </style>
+    {% if side_panel %}
+    <link rel="stylesheet" href="{{ url_for('side_panel_theme') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='side-panel.css') }}">
+    {% endif %}
 </head>
-<body class="h-full font-sans text-mist-50 antialiased">
+<body class="h-full font-sans text-mist-50 antialiased{% if side_panel %} side-panel{% endif %}">
 <dialog id="deleteSourceDialog" class="w-11/12 max-w-sm rounded-xl border border-white/10 bg-ink-800 p-5 text-mist-50 backdrop:bg-black/60" aria-labelledby="deleteSourceMessage">
     <p id="deleteSourceMessage" class="mb-4 text-sm"></p>
     <form method="dialog" class="flex justify-end gap-2">
@@ -285,14 +303,14 @@
         <button class="admin-btn admin-btn-ghost text-red-300" value="delete">删除</button>
     </form>
 </dialog>
-<div class="relative mx-auto max-w-6xl px-4 pb-16 pt-6 sm:px-6 lg:px-8">
+<div id="agoraLayout" class="relative mx-auto max-w-6xl px-4 pb-16 pt-6 sm:px-6 lg:px-8">
 
     <!-- Top bar -->
-    <header class="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+    <header id="viewHeader" class="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
         <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:gap-6">
-            <h1 class="font-display text-5xl font-bold leading-none tracking-[0.04em] text-mist-50 sm:text-6xl">AGORA</h1>
+            <h1 class="{% if side_panel %}sr-only{% else %}font-display text-5xl font-bold leading-none tracking-[0.04em] text-mist-50 sm:text-6xl{% endif %}">AGORA</h1>
             <nav class="mb-1.5 flex flex-wrap items-center gap-1 rounded-full border border-white/10 bg-ink-800/70 p-1 backdrop-blur" aria-label="视图">
-                <button type="button" data-view="briefing" class="view-btn rounded-full px-3.5 py-1.5 text-xs font-medium text-mist-400 hover:text-mist-100">决策简报</button>
+                <button type="button" data-view="briefing" class="view-btn rounded-full px-3.5 py-1.5 text-xs font-medium text-mist-400 hover:text-mist-100">{{ '今日速览' if side_panel else '决策简报' }}</button>
                 <button type="button" data-view="timeline" class="view-btn rounded-full px-3.5 py-1.5 text-xs font-medium text-mist-50 bg-brass shadow-sm">认知</button>
                 <button type="button" data-view="agenda" class="view-btn rounded-full px-3.5 py-1.5 text-xs font-medium text-mist-400 hover:text-mist-100">财报</button>
                 <button type="button" data-view="lenses" class="view-btn rounded-full px-3.5 py-1.5 text-xs font-medium text-mist-400 hover:text-mist-100">透镜</button>
@@ -301,7 +319,7 @@
                 <button type="button" data-view="sources" class="view-btn rounded-full px-3 py-1.5 text-xs font-medium text-mist-500 hover:text-mist-200">源管理</button>
             </nav>
         </div>
-        <div class="flex flex-wrap items-center gap-x-5 gap-y-1 font-display text-[11px] uppercase tracking-[0.16em] text-mist-400">
+        <div id="viewStats" class="flex flex-wrap items-center gap-x-5 gap-y-1 font-display text-[11px] uppercase tracking-[0.16em] text-mist-400">
             <span><em id="totalCount" class="not-italic text-mist-100">—</em> 篇</span>
             <span><em id="sourceCount" class="not-italic text-mist-100">—</em> 源</span>
             <span><em id="domainCount" class="not-italic text-mist-100">—</em> 域</span>
@@ -310,11 +328,11 @@
     </header>
 
     <!-- Timeline / Library -->
-    <div id="feedWrap">
-        <section class="mb-6 overflow-hidden rounded-2xl border border-white/10 bg-ink-800/60 shadow-panel backdrop-blur-md">
-            <div class="border-b border-white/5 px-4 py-3 sm:px-5">
+    <div id="feedWrap"{% if side_panel %} class="hidden"{% endif %}>
+        <section id="feedFilters" class="mb-6 overflow-hidden rounded-2xl border border-white/10 bg-ink-800/60 shadow-panel backdrop-blur-md">
+            <div id="feedSearch" class="border-b border-white/5 px-4 py-3 sm:px-5">
                 <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
-                    <input type="search" id="searchInput" placeholder="搜索标题"
+                    <input type="search" id="searchInput" placeholder="搜索标题" aria-label="搜索标题"
                            class="w-full flex-1 rounded-xl border border-white/10 bg-ink-900/80 px-3.5 py-2.5 text-sm text-mist-50 placeholder:text-mist-500 outline-none transition focus:border-brass/50 focus:ring-1 focus:ring-brass/30">
                     <div class="flex items-center gap-2">
                         <div id="activeSummary" class="min-h-[1.25rem] flex-1 text-xs text-mist-400">全部</div>
@@ -333,6 +351,11 @@
                     <div class="pt-1.5 text-[11px] uppercase tracking-[0.14em] text-mist-500">状态</div>
                     <div class="flex flex-wrap gap-1.5" id="shelfFilter"></div>
                 </div>
+                {% if side_panel %}
+                <details id="extraFilters">
+                    <summary>更多筛选</summary>
+                    <div class="space-y-3">
+                {% endif %}
                 <div class="grid gap-2 sm:grid-cols-[3.5rem_1fr] sm:items-start" id="domainRow">
                     <div class="pt-1.5 text-[11px] uppercase tracking-[0.14em] text-mist-500">领域</div>
                     <div class="flex flex-wrap gap-1.5" id="domainFilter"></div>
@@ -352,6 +375,10 @@
                     <div class="pt-1.5 text-[11px] uppercase tracking-[0.14em] text-mist-500">议题</div>
                     <div class="flex flex-wrap gap-1.5" id="topicsCloud"><span class="text-xs text-mist-500">—</span></div>
                 </div>
+                {% if side_panel %}
+                    </div>
+                </details>
+                {% endif %}
             </div>
 
             <div class="border-t border-white/5 px-4 py-2 sm:px-5">
@@ -360,7 +387,7 @@
                     <span id="healthPills" class="flex gap-2 font-normal"></span>
                 </button>
                 <div id="healthBody" class="overflow-x-auto pb-3 pt-2">
-                    <table class="w-full min-w-[640px] text-left text-xs text-mist-400">
+                    <table class="source-table w-full min-w-[640px] text-left text-xs text-mist-400">
                         <thead class="text-mist-500">
                             <tr class="border-b border-white/5">
                                 <th class="py-2 font-medium">状态</th>
@@ -411,7 +438,13 @@
     </div>
 
     <!-- Briefing -->
-    <div id="briefingWrap" class="hidden">
+    <div id="briefingWrap"{% if not side_panel %} class="hidden"{% endif %}>
+        {% if side_panel %}
+        <section class="flex items-center justify-between gap-2 rounded-xl border border-white/10 px-3 py-2.5">
+            <h2 class="text-sm font-semibold text-mist-50">今日速览</h2>
+            <button type="button" id="briefRefresh" class="rounded-lg border border-white/10 px-3 py-1.5 text-xs text-mist-300 hover:border-brass/40 hover:text-brass">刷新</button>
+        </section>
+        {% else %}
         <section class="mb-5 rounded-2xl border border-white/10 bg-ink-800/60 shadow-panel backdrop-blur-md">
             <div class="border-b border-white/5 px-4 py-4 sm:px-5">
                 <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -432,6 +465,7 @@
             </div>
             <div id="briefTopics" class="flex flex-wrap gap-1.5 px-4 py-3 sm:px-5"></div>
         </section>
+        {% endif %}
         <div id="briefingBody"></div>
     </div>
 
@@ -565,7 +599,8 @@
     let currentTopicLabel = '';
     let currentQuery = '';
     let currentShelf = 'all';
-    let currentView = 'timeline';
+    const sidePanel = {{ side_panel | tojson }};
+    let currentView = sidePanel ? 'briefing' : 'timeline';
     let currentPage = 1;
     let pollTimer = null;
     let topicsLoaded = false;
@@ -578,6 +613,8 @@
     let calCompany = 'all';
     let calKind = 'all';
     let briefDays = '1';
+    let briefRetryTimer;
+    let briefRequest = 0;
     let lensDays = '14';
     let lensId = '';
     let lensDetailKind = '';
@@ -704,6 +741,7 @@
     function setViewButtons() {
         document.querySelectorAll('.view-btn').forEach(btn => {
             const on = btn.dataset.view === currentView;
+            btn.setAttribute('aria-pressed', String(on));
             btn.className = on
                 ? 'view-btn rounded-full px-3.5 py-1.5 text-xs font-medium text-ink-950 bg-brass shadow-sm'
                 : 'view-btn rounded-full px-3.5 py-1.5 text-xs font-medium text-mist-400 hover:text-mist-100';
@@ -724,6 +762,8 @@
         sourcesWrap.classList.toggle('hidden', !sources);
         const shelfRow = document.getElementById('shelfRow');
         if (shelfRow) shelfRow.classList.toggle('hidden', !lib);
+        const extraFilters = document.getElementById('extraFilters');
+        if (extraFilters) extraFilters.hidden = lib;
         ['domainRow', 'typeRow', 'countryRow', 'topicRow'].forEach(id => {
             const el = document.getElementById(id);
             if (el) el.classList.toggle('hidden', lib);
@@ -734,6 +774,9 @@
     async function init() {
         try {
             bindViewNav();
+            bindBriefing();
+            applyViewChrome();
+            if (sidePanel) loadBriefing();
             const [sourcesRes, statsRes] = await Promise.all([
                 fetchJson('/api/sources'),
                 fetchJson('/api/stats'),
@@ -754,13 +797,12 @@
             bindSearch();
             bindHealth();
             bindReadMode();
-            bindBriefing();
             bindAdmin();
             bindFilingsRefresh();
             updateActiveSummary();
             applyViewChrome();
             loadHealth(true);
-            await waitForCacheAndLoad();
+            if (!sidePanel) await waitForCacheAndLoad();
         } catch (err) {
             showError(err.message);
         }
@@ -962,6 +1004,15 @@
 
     function showError(msg) {
         container.innerHTML = `<div class="flex flex-col items-center justify-center py-20"><div class="text-sm text-red-400">失败</div><div class="mt-2 text-xs text-mist-500">${escapeHtml(msg)}</div></div>`;
+        {% if side_panel %}
+        paginationEl.style.display = 'none';
+        const retry = document.createElement('button');
+        retry.type = 'button';
+        retry.className = 'feed-retry';
+        retry.textContent = '重新加载';
+        retry.addEventListener('click', () => loadArticles(currentPage));
+        container.firstElementChild.append(retry);
+        {% endif %}
     }
 
     function bindChipRow(el, items, current, key, onPick) {
@@ -1066,13 +1117,13 @@
             const statusLabel = { ok: '正常', failing: '异常', demoted: '降权', unknown: '未知' };
             healthTableBody.innerHTML = rows.map(s => `
                 <tr class="border-b border-white/[0.03]">
-                    <td class="py-2 pr-3">${statusLabel[s.status] || s.status}</td>
-                    <td class="py-2 pr-3 text-mist-200">${escapeHtml(s.name_cn || s.name)}</td>
-                    <td class="py-2 pr-3">${s.success_count}</td>
-                    <td class="py-2 pr-3">${s.fail_count}</td>
-                    <td class="py-2 pr-3">${s.noise_count}</td>
-                    <td class="py-2 pr-3">${s.last_fetched_at ? formatCachedTime(s.last_fetched_at) : '—'}</td>
-                    <td class="py-2 text-mist-500">${escapeHtml(s.demoted_reason || s.last_error || '')}</td>
+                    <td data-label="状态" class="py-2 pr-3">${statusLabel[s.status] || s.status}</td>
+                    <td data-label="来源" class="source-name py-2 pr-3 text-mist-200">${escapeHtml(s.name_cn || s.name)}</td>
+                    <td data-label="成功" class="py-2 pr-3">${s.success_count}</td>
+                    <td data-label="失败" class="py-2 pr-3">${s.fail_count}</td>
+                    <td data-label="噪音" class="py-2 pr-3">${s.noise_count}</td>
+                    <td data-label="最近" class="py-2 pr-3">${s.last_fetched_at ? formatCachedTime(s.last_fetched_at) : '—'}</td>
+                    <td data-label="说明" class="source-note py-2 text-mist-500">${escapeHtml(s.demoted_reason || s.last_error || '')}</td>
                 </tr>`).join('');
         } catch (err) {
             if (!silent) healthTableBody.innerHTML = `<tr><td colspan="7" class="py-3 text-red-400">${escapeHtml(err.message)}</td></tr>`;
@@ -1395,7 +1446,7 @@
             const later = isLater(link);
             html += `
                 <article class="group animate-fade-up rounded-2xl border border-white/8 bg-ink-800/50 p-4 transition hover:border-brass/30 hover:bg-ink-800/80 hover:shadow-lift ${read ? 'opacity-50' : ''} ${later ? 'ring-1 ring-brass/25' : ''}" style="animation-delay:${Math.min(i * 0.03, 0.3)}s" data-link="${escapeHtml(link)}">
-                    <div class="mb-2.5 flex flex-wrap items-center gap-2">
+                    <div class="article-meta mb-2.5 flex flex-wrap items-center gap-2">
                         <img class="h-5 w-5 rounded object-contain bg-ink-900" src="${escapeHtml(article.icon || '')}" alt="" onerror="this.style.display='none'">
                         <span class="text-xs font-medium text-brass">${escapeHtml(article.source_cn || article.source)}</span>
                         <span class="rounded-full border border-white/10 px-2 py-0.5 text-[10px] text-mist-400">${escapeHtml(article.source_type_label || '')}</span>
@@ -1410,7 +1461,7 @@
                     </h2>
                     ${summaryBlock(article.description, i)}
                     ${clusterTimelineHtml(article, `rel-${i}`)}
-                    <div class="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-white/5 pt-3">
+                    <div class="article-actions mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-white/5 pt-3">
                         <span class="text-[11px] text-mist-500">${escapeHtml(article.published || '—')}</span>
                         <div class="flex items-center gap-1.5">
                             <button type="button" class="${actionBtn(later)}" data-later="${escapeHtml(link)}">稍后</button>
@@ -1846,19 +1897,29 @@
     }
 
     async function loadBriefing() {
+        clearTimeout(briefRetryTimer);
+        const requestId = ++briefRequest;
         syncBriefShareLinks();
-        briefingBody.innerHTML = `<div class="flex flex-col items-center justify-center py-20 text-mist-400"><div class="spinner"></div><div class="text-sm">生成简报</div></div>`;
+        briefingBody.innerHTML = `<div class="flex flex-col items-center justify-center py-20 text-mist-400" role="status"><div class="spinner"></div><div class="text-sm">${sidePanel ? '加载今日要点' : '生成简报'}</div></div>`;
         try {
-            const data = await fetchJson(`/api/briefing?days=${encodeURIComponent(briefDays)}`);
+            const query = sidePanel ? 'today=1' : `days=${encodeURIComponent(briefDays)}`;
+            const data = await fetchJson(`/api/briefing?${query}`);
+            if (requestId !== briefRequest) return;
             if (data.loading) {
                 briefingBody.innerHTML = `<div class="flex flex-col items-center justify-center py-20 text-mist-400"><div class="spinner"></div><div class="text-sm">数据准备中</div></div>`;
+                if (sidePanel) {
+                    briefRetryTimer = setTimeout(() => {
+                        if (currentView === 'briefing') loadBriefing();
+                    }, 2000);
+                }
                 return;
             }
             totalCountSpan.textContent = data.total_items;
             if (data.cached_at) updateTimeSpan.textContent = formatCachedTime(data.cached_at);
-            renderBriefTopics(data.topics || []);
+            if (!sidePanel) renderBriefTopics(data.topics || []);
             renderBriefing(data);
         } catch (err) {
+            if (requestId !== briefRequest) return;
             briefingBody.innerHTML = `<div class="py-20 text-center text-sm text-red-400">${escapeHtml(err.message)}</div>`;
         }
     }
@@ -1882,44 +1943,57 @@
         const earnings = data.earnings || [];
         const decision = data.decision || {};
         if (!sections.length && !earnings.length) {
-            briefingBody.innerHTML = `<div class="py-20 text-center text-sm text-mist-500">近 ${escapeHtml(String(data.days || 1))} 日暂无足够内容</div>`;
+            const empty = sidePanel ? '今天暂无要点' : `近 ${data.days || 1} 日暂无足够内容`;
+            briefingBody.innerHTML = `<div class="py-20 text-center text-sm text-mist-500">${escapeHtml(empty)}</div>`;
             return;
         }
         const briefArticles = [];
         const sc = decision.signal_counts || {};
         let html = '';
-        html += `<section class="mb-6 rounded-2xl border border-white/10 bg-ink-900/40 p-4">
-            <div class="mb-2 font-display text-sm tracking-wide text-mist-100">信号与路径</div>
-            <div class="mb-3 flex flex-wrap gap-2 text-xs text-mist-400">
-                <span class="rounded-full border border-emerald-500/30 px-2.5 py-1 text-emerald-300">事实 ${sc.fact || 0}</span>
-                <span class="rounded-full border border-sky-500/30 px-2.5 py-1 text-sky-300">分析 ${sc.analysis || 0}</span>
-                <span class="rounded-full border border-white/10 px-2.5 py-1 text-mist-400">叙事 ${sc.narrative || 0}</span>
-            </div>
-            <ol class="list-decimal space-y-1 pl-4 text-xs text-mist-400">
-                ${(decision.reading_path || []).map(p => '<li>' + escapeHtml(p) + '</li>').join('') || '<li>暂无路径提示</li>'}
-            </ol>
-            ${(decision.follow_ups || []).length ? ('<div class="mt-3 space-y-1">' + decision.follow_ups.map(f => {
-                if (f.type === 'lens' || f.type === 'issue' || f.type === 'framework') {
-                    const kind = f.kind || (f.type === 'framework' ? 'model' : 'situation');
-                    return '<button type="button" class="block text-left text-xs text-brass hover:underline" data-goto-lens="' + escapeHtml(f.id) + '" data-lens-kind="' + escapeHtml(kind) + '">' + escapeHtml(f.label) + '</button>';
-                }
-                return '<div class="text-xs text-mist-500">' + escapeHtml(f.label) + '</div>';
-            }).join('') + '</div>') : ''}
-        </section>`;
-        if (earnings.length) {
-            html += '<section class="mb-8"><div class="mb-3 flex items-baseline gap-3 border-b border-white/10 pb-2"><h3 class="font-display text-lg tracking-wide text-mist-50">财报速览</h3><span class="text-xs text-mist-500">' + earnings.length + '</span></div><div class="space-y-2">' + earnings.map(it => {
+        if (sidePanel) {
+            const highlights = sections.filter(sec => sec.items?.length)
+                .slice(0, earnings.length ? 5 : 6)
+                .map(sec => ({ item: sec.items[0], label: sec.label, company: false }));
+            if (earnings.length) highlights.push({ item: earnings[0], label: '财报', company: true });
+            html = '<div class="space-y-2">' + highlights.map(({ item, label, company }) => {
                 const idx = briefArticles.length;
-                briefArticles.push(it);
-                return briefItemHtml(it, true, idx);
-            }).join('') + '</div></section>';
+                briefArticles.push(item);
+                return briefItemHtml(item, company, idx, label);
+            }).join('') + '</div>';
+        } else {
+            html += `<section class="mb-6 rounded-2xl border border-white/10 bg-ink-900/40 p-4">
+                <div class="mb-2 font-display text-sm tracking-wide text-mist-100">信号与路径</div>
+                <div class="mb-3 flex flex-wrap gap-2 text-xs text-mist-400">
+                    <span class="rounded-full border border-emerald-500/30 px-2.5 py-1 text-emerald-300">事实 ${sc.fact || 0}</span>
+                    <span class="rounded-full border border-sky-500/30 px-2.5 py-1 text-sky-300">分析 ${sc.analysis || 0}</span>
+                    <span class="rounded-full border border-white/10 px-2.5 py-1 text-mist-400">叙事 ${sc.narrative || 0}</span>
+                </div>
+                <ol class="list-decimal space-y-1 pl-4 text-xs text-mist-400">
+                    ${(decision.reading_path || []).map(p => '<li>' + escapeHtml(p) + '</li>').join('') || '<li>暂无路径提示</li>'}
+                </ol>
+                ${(decision.follow_ups || []).length ? ('<div class="mt-3 space-y-1">' + decision.follow_ups.map(f => {
+                    if (f.type === 'lens' || f.type === 'issue' || f.type === 'framework') {
+                        const kind = f.kind || (f.type === 'framework' ? 'model' : 'situation');
+                        return '<button type="button" class="block text-left text-xs text-brass hover:underline" data-goto-lens="' + escapeHtml(f.id) + '" data-lens-kind="' + escapeHtml(kind) + '">' + escapeHtml(f.label) + '</button>';
+                    }
+                    return '<div class="text-xs text-mist-500">' + escapeHtml(f.label) + '</div>';
+                }).join('') + '</div>') : ''}
+            </section>`;
+            if (earnings.length) {
+                html += '<section class="mb-8"><div class="mb-3 flex items-baseline gap-3 border-b border-white/10 pb-2"><h3 class="font-display text-lg tracking-wide text-mist-50">财报速览</h3><span class="text-xs text-mist-500">' + earnings.length + '</span></div><div class="space-y-2">' + earnings.map(it => {
+                    const idx = briefArticles.length;
+                    briefArticles.push(it);
+                    return briefItemHtml(it, true, idx);
+                }).join('') + '</div></section>';
+            }
+            sections.forEach(sec => {
+                html += '<section class="mb-8"><div class="mb-3 flex items-baseline gap-3 border-b border-white/10 pb-2"><h3 class="font-display text-lg tracking-wide text-mist-50">' + escapeHtml(sec.label) + '</h3><span class="text-xs text-mist-500">' + sec.count + '</span></div><div class="space-y-2">' + (sec.items || []).map(it => {
+                    const idx = briefArticles.length;
+                    briefArticles.push(it);
+                    return briefItemHtml(it, false, idx);
+                }).join('') + '</div></section>';
+            });
         }
-        sections.forEach(sec => {
-            html += '<section class="mb-8"><div class="mb-3 flex items-baseline gap-3 border-b border-white/10 pb-2"><h3 class="font-display text-lg tracking-wide text-mist-50">' + escapeHtml(sec.label) + '</h3><span class="text-xs text-mist-500">' + sec.count + '</span></div><div class="space-y-2">' + (sec.items || []).map(it => {
-                const idx = briefArticles.length;
-                briefArticles.push(it);
-                return briefItemHtml(it, false, idx);
-            }).join('') + '</div></section>';
-        });
         briefingBody.innerHTML = html;
         briefingBody.querySelectorAll('[data-open-link]').forEach(el => {
             el.addEventListener('click', () => markRead(el.dataset.openLink, true));
@@ -1937,7 +2011,7 @@
         bindClusterToggles(briefingBody);
     }
 
-    function briefItemHtml(it, showCompany, readerIdx) {
+    function briefItemHtml(it, showCompany, readerIdx, category = '') {
         const link = it.link || '';
         const read = isRead(link);
         const later = isLater(link);
@@ -1948,14 +2022,14 @@
         return `
             <article class="rounded-xl border border-white/5 bg-ink-800/40 px-3.5 py-3 ${read ? 'opacity-50' : ''} ${later ? 'ring-1 ring-brass/25' : ''}">
                 <div class="mb-1.5 flex flex-wrap items-center gap-2">
-                    ${signalBadge(it)}
+                    ${category ? '<span class="text-xs font-medium text-brass">' + escapeHtml(category) + '</span>' : signalBadge(it)}
                     ${company}
                     <span class="text-xs text-mist-400">${escapeHtml(it.source_cn || it.source || '')}</span>
                 </div>
                 <a class="text-sm font-medium leading-snug text-mist-50 hover:text-brass" href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer" data-open-link="${escapeHtml(link)}">${escapeHtml(it.title)}</a>
                 ${why}
                 ${summaryBlock(it.description, readerIdx)}
-                ${clusterTimelineHtml(it, 'brief-rel-' + readerIdx)}
+                ${category ? '' : clusterTimelineHtml(it, 'brief-rel-' + readerIdx)}
                 <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2">
                     <span class="text-[11px] text-mist-500">${escapeHtml(it.published || '—')}</span>
                     <div class="flex gap-1.5">
@@ -2273,7 +2347,7 @@
         const statusLabel = { ok: '正常', failing: '异常', demoted: '降权', unknown: '未知' };
         adminList.innerHTML = `
             <div class="overflow-x-auto rounded-2xl border border-white/10 bg-ink-800/50">
-                <table class="w-full min-w-[720px] text-left text-xs text-mist-400">
+                <table class="source-table w-full min-w-[720px] text-left text-xs text-mist-400">
                     <thead class="text-mist-500">
                         <tr class="border-b border-white/5">
                             <th class="px-3 py-3 font-medium">状态</th>
@@ -2287,15 +2361,15 @@
                     <tbody>
                         ${sources.slice(0, 200).map(s => `
                             <tr class="border-b border-white/[0.03] ${s.enabled ? '' : 'opacity-45'}">
-                                <td class="px-3 py-2.5">${s.enabled ? '启用' : '停用'}</td>
-                                <td class="px-3 py-2.5">
+                                <td data-label="状态" class="px-3 py-2.5">${s.enabled ? '启用' : '停用'}</td>
+                                <td data-label="名称" class="source-name px-3 py-2.5">
                                     <div class="text-mist-100">${escapeHtml(s.name_cn || s.name)}</div>
                                     <div class="mt-0.5 text-[10px] text-mist-500">${escapeHtml(s.origin)} · ${escapeHtml(s.name)}</div>
                                 </td>
-                                <td class="px-3 py-2.5">${escapeHtml(s.doc_type_label || '')}<div class="text-[10px] text-mist-500">${escapeHtml(s.domain_label || '')}</div></td>
-                                <td class="px-3 py-2.5">${escapeHtml(s.country || '')}</td>
-                                <td class="px-3 py-2.5">${statusLabel[s.status] || s.status}<div class="text-[10px] text-mist-500">${s.success_count}/${s.fail_count}</div></td>
-                                <td class="px-3 py-2.5">
+                                <td data-label="类型" class="px-3 py-2.5">${escapeHtml(s.doc_type_label || '')}<div class="text-[10px] text-mist-500">${escapeHtml(s.domain_label || '')}</div></td>
+                                <td data-label="国家" class="px-3 py-2.5">${escapeHtml(s.country || '')}</td>
+                                <td data-label="健康" class="px-3 py-2.5">${statusLabel[s.status] || s.status}<div class="text-[10px] text-mist-500">${s.success_count}/${s.fail_count}</div></td>
+                                <td data-label="操作" class="source-note px-3 py-2.5">
                                     <div class="flex flex-wrap gap-1">
                                         <button type="button" class="rounded-md border border-white/10 px-2 py-1 text-[11px] hover:border-brass/40 hover:text-brass" data-admin-edit="${escapeHtml(s.name)}">编辑</button>
                                         <button type="button" class="rounded-md border border-white/10 px-2 py-1 text-[11px] hover:border-brass/40 hover:text-brass" data-admin-toggle="${escapeHtml(s.name)}" data-enabled="${s.enabled ? '1' : '0'}">${s.enabled ? '禁用' : '启用'}</button>

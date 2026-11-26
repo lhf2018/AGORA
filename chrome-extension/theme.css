@@ -1,0 +1,23 @@
+:root {
+  color-scheme: dark;
+  --ink-950: 18 17 15;
+  --ink-900: 22 20 17;
+  --ink-800: 29 26 22;
+  --ink-700: 39 35 29;
+  --ink-600: 56 50 41;
+  --mist-50: 245 239 227;
+  --mist-100: 232 224 209;
+  --mist-200: 211 201 182;
+  --mist-300: 190 179 160;
+  --mist-400: 171 159 140;
+  --mist-500: 157 145 126;
+  --mist-600: 157 145 126;
+  --brass: 222 185 115;
+  --edge: 235 219 191;
+  --status-error: 228 157 145;
+  --status-good: 173 192 147;
+  --status-info: 158 181 188;
+  --panel-line: rgb(var(--edge) / .13);
+  --panel-selected: rgb(var(--brass) / .14);
+  --panel-selected-line: rgb(var(--brass) / .36);
+}
