@@ -427,7 +427,6 @@
     <div id="calendarWrap" class="hidden">
         <section class="mb-5 rounded-2xl border border-white/10 bg-ink-800/60 p-4 shadow-panel backdrop-blur-md sm:p-5">
             <div class="mb-3 flex flex-wrap items-center gap-2 text-xs text-mist-400">
-                <span>官方披露优先（SEC / 巨潮 / 披露易）；同公司同季自动聚合成事件</span>
                 <button type="button" id="filingsRefreshBtn" class="rounded-full border border-white/10 px-2.5 py-1 text-[11px] text-mist-300 hover:border-brass/40 hover:text-brass">刷新官方披露</button>
             </div>
             <div class="mb-4 flex flex-wrap gap-1.5" id="calKindFilter"></div>
@@ -450,7 +449,6 @@
                 <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                     <div>
                         <h2 class="font-display text-xl tracking-wide text-mist-50">决策简报</h2>
-                        <p class="mt-1 text-xs text-mist-400">事实 → 分析 → 叙事；附为何重要、相关透镜与跟进入口</p>
                     </div>
                     <div class="flex flex-wrap gap-1.5" id="briefDaysFilter"></div>
                 </div>
@@ -475,7 +473,6 @@
             <div class="mb-3 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
                 <div>
                     <h2 class="font-display text-xl tracking-wide text-mist-50">透镜</h2>
-                    <p class="mt-1 text-xs text-mist-400">同一套工作台：对比阅读 → 各方表述 → 时间线；有自检问题时一并显示</p>
                 </div>
                 <div class="flex flex-wrap gap-1.5" id="lensDaysFilter"></div>
             </div>
@@ -500,6 +497,11 @@
                         <option value="custom">自定义</option>
                     </select>
                     <button type="button" id="adminNewBtn" class="admin-btn admin-btn-primary">新增源</button>
+                    <select id="adminPageSize" class="admin-input" aria-label="每页源数量">
+                        <option value="25">每页 25 条</option>
+                        <option value="50">每页 50 条</option>
+                        <option value="100">每页 100 条</option>
+                    </select>
                 </div>
             </div>
             <div id="adminForm" class="hidden border-t border-white/5 px-4 py-5 sm:px-5">
@@ -1941,14 +1943,12 @@
     function renderBriefing(data) {
         const sections = data.sections || [];
         const earnings = data.earnings || [];
-        const decision = data.decision || {};
         if (!sections.length && !earnings.length) {
             const empty = sidePanel ? '今天暂无要点' : `近 ${data.days || 1} 日暂无足够内容`;
             briefingBody.innerHTML = `<div class="py-20 text-center text-sm text-mist-500">${escapeHtml(empty)}</div>`;
             return;
         }
         const briefArticles = [];
-        const sc = decision.signal_counts || {};
         let html = '';
         if (sidePanel) {
             const highlights = sections.filter(sec => sec.items?.length)
@@ -1961,24 +1961,6 @@
                 return briefItemHtml(item, company, idx, label);
             }).join('') + '</div>';
         } else {
-            html += `<section class="mb-6 rounded-2xl border border-white/10 bg-ink-900/40 p-4">
-                <div class="mb-2 font-display text-sm tracking-wide text-mist-100">信号与路径</div>
-                <div class="mb-3 flex flex-wrap gap-2 text-xs text-mist-400">
-                    <span class="rounded-full border border-emerald-500/30 px-2.5 py-1 text-emerald-300">事实 ${sc.fact || 0}</span>
-                    <span class="rounded-full border border-sky-500/30 px-2.5 py-1 text-sky-300">分析 ${sc.analysis || 0}</span>
-                    <span class="rounded-full border border-white/10 px-2.5 py-1 text-mist-400">叙事 ${sc.narrative || 0}</span>
-                </div>
-                <ol class="list-decimal space-y-1 pl-4 text-xs text-mist-400">
-                    ${(decision.reading_path || []).map(p => '<li>' + escapeHtml(p) + '</li>').join('') || '<li>暂无路径提示</li>'}
-                </ol>
-                ${(decision.follow_ups || []).length ? ('<div class="mt-3 space-y-1">' + decision.follow_ups.map(f => {
-                    if (f.type === 'lens' || f.type === 'issue' || f.type === 'framework') {
-                        const kind = f.kind || (f.type === 'framework' ? 'model' : 'situation');
-                        return '<button type="button" class="block text-left text-xs text-brass hover:underline" data-goto-lens="' + escapeHtml(f.id) + '" data-lens-kind="' + escapeHtml(kind) + '">' + escapeHtml(f.label) + '</button>';
-                    }
-                    return '<div class="text-xs text-mist-500">' + escapeHtml(f.label) + '</div>';
-                }).join('') + '</div>') : ''}
-            </section>`;
             if (earnings.length) {
                 html += '<section class="mb-8"><div class="mb-3 flex items-baseline gap-3 border-b border-white/10 pb-2"><h3 class="font-display text-lg tracking-wide text-mist-50">财报速览</h3><span class="text-xs text-mist-500">' + earnings.length + '</span></div><div class="space-y-2">' + earnings.map(it => {
                     const idx = briefArticles.length;
@@ -2089,7 +2071,7 @@
                             escapeHtml(L.label) +
                             '<span class="count">' + (L.count || 0) + '</span></button>';
                     }).join('')
-                    : '<span class="text-xs text-mist-500">近窗暂无命中透镜</span>';
+                    : '<span class="text-xs text-mist-500">暂无相关内容</span>';
                 chips.querySelectorAll('[data-lens]').forEach(btn => {
                     btn.addEventListener('click', () => {
                         lensId = btn.dataset.lens;
@@ -2100,9 +2082,8 @@
                 lensesBody.innerHTML = '<div class="grid gap-3 sm:grid-cols-2">' + lenses.map(L =>
                     '<button type="button" class="rounded-2xl border border-white/10 bg-ink-800/50 p-4 text-left transition hover:border-brass/40" data-lens="' + escapeHtml(L.id) + '" data-lens-kind="' + escapeHtml(L.kind || '') + '">' +
                     '<div class="font-display text-base text-mist-50">' + escapeHtml(L.label) + '</div>' +
-                    '<div class="mt-1 text-[11px] text-mist-500">近窗 ' + (L.count || 0) + ' 条' +
+                    '<div class="mt-1 text-[11px] text-mist-500">' + (L.count || 0) + ' 条' +
                     (L.domain_label ? ' · ' + escapeHtml(L.domain_label) : '') + '</div>' +
-                    (L.summary ? '<p class="mt-2 text-xs leading-relaxed text-mist-400">' + escapeHtml(L.summary) + '</p>' : '') +
                     '</button>'
                 ).join('') + '</div>';
                 lensesBody.querySelectorAll('[data-lens]').forEach(btn => {
@@ -2140,18 +2121,10 @@
         let html = '<div class="mb-5 rounded-2xl border border-white/10 bg-ink-800/50 p-4">' +
             (lens.domain_label ? '<div class="mb-1 text-[10px] text-mist-500">' + escapeHtml(lens.domain_label) + '</div>' : '') +
             '<div class="font-display text-lg text-mist-50">' + escapeHtml(lens.label || '') + '</div>' +
-            (lens.summary ? '<p class="mt-2 text-sm leading-relaxed text-mist-400">' + escapeHtml(lens.summary) + '</p>' : '') +
             '<div class="mt-2 flex flex-wrap gap-2 text-xs">' +
             '<span class="rounded-full border border-emerald-500/30 px-2 py-1 text-emerald-300">事实 ' + (sc.fact || 0) + '</span>' +
             '<span class="rounded-full border border-sky-500/30 px-2 py-1 text-sky-300">分析 ' + (sc.analysis || 0) + '</span>' +
             '<span class="rounded-full border border-white/10 px-2 py-1 text-mist-400">叙事 ' + (sc.narrative || 0) + '</span></div>';
-        if ((lens.questions || []).length) {
-            html += '<div class="mt-4 rounded-xl border border-white/10 bg-ink-900/40 p-3"><div class="mb-2 text-xs text-brass">自检问题</div><ul class="list-disc space-y-1 pl-4 text-xs text-mist-400">' +
-                lens.questions.map(q => '<li>' + escapeHtml(q) + '</li>').join('') + '</ul></div>';
-        }
-        if ((data.reading_path || []).length) {
-            html += '<ol class="mt-3 list-decimal space-y-1 pl-4 text-xs text-mist-400">' + data.reading_path.map(p => '<li>' + escapeHtml(p) + '</li>').join('') + '</ol>';
-        }
         if (related.length) {
             html += '<div class="mt-3 flex flex-wrap gap-1.5">' + related.map(r =>
                 '<button type="button" class="chip" data-goto-lens="' + escapeHtml(r.id) + '" data-lens-kind="' + escapeHtml(r.kind || '') + '">' +
@@ -2163,8 +2136,7 @@
         html += '<section class="mb-8"><h3 class="mb-3 font-display text-base text-mist-50">对比阅读</h3><div class="grid gap-3 lg:grid-cols-3">' +
             (data.compare || []).map(col =>
                 '<div class="rounded-xl border border-white/10 bg-ink-900/30 p-3">' +
-                '<div class="mb-1 text-sm font-medium text-mist-100">' + escapeHtml(col.label) + ' <span class="text-mist-500">' + (col.count || 0) + '</span></div>' +
-                '<p class="mb-3 text-[11px] text-mist-500">' + escapeHtml(col.hint || '') + '</p>' +
+                '<div class="mb-3 text-sm font-medium text-mist-100">' + escapeHtml(col.label) + ' <span class="text-mist-500">' + (col.count || 0) + '</span></div>' +
                 '<div class="space-y-2">' + ((col.items || []).map(it => cognitionItemRow(it, bag)).join('') || '<div class="text-xs text-mist-600">暂无</div>') + '</div></div>'
             ).join('') + '</div></section>';
 
@@ -2210,9 +2182,14 @@
         let searchTimer = null;
         document.getElementById('adminSearch').addEventListener('input', () => {
             clearTimeout(searchTimer);
-            searchTimer = setTimeout(() => loadAdminSources(), 280);
+            searchTimer = setTimeout(() => { adminPage = 1; loadAdminSources(); }, 280);
         });
-        document.getElementById('adminOrigin').addEventListener('change', () => loadAdminSources());
+        document.getElementById('adminOrigin').addEventListener('change', () => { adminPage = 1; loadAdminSources(); });
+        document.getElementById('adminPageSize').addEventListener('change', () => {
+            adminPageSize = Number(document.getElementById('adminPageSize').value);
+            adminPage = 1;
+            renderAdminList(adminSources);
+        });
         document.getElementById('adminNewBtn').addEventListener('click', () => openAdminForm(null));
         document.getElementById('afCancel').addEventListener('click', () => {
             adminForm.classList.add('hidden');
@@ -2323,7 +2300,13 @@
         }
     }
 
+    let adminSources = [];
+    let adminPage = 1;
+    let adminPageSize = 25;
+    let adminRequest = 0;
+
     async function loadAdminSources() {
+        const requestId = ++adminRequest;
         adminList.innerHTML = `<div class="flex flex-col items-center justify-center py-16 text-mist-400"><div class="spinner"></div></div>`;
         try {
             const q = document.getElementById('adminSearch').value.trim();
@@ -2331,15 +2314,22 @@
             const params = new URLSearchParams({ origin });
             if (q) params.set('q', q);
             const data = await fetchJson(`/api/admin/sources?${params}`);
+            if (requestId !== adminRequest) return;
             adminLabels = data;
             totalCountSpan.textContent = data.total;
             renderAdminList(data.sources || []);
         } catch (err) {
+            if (requestId !== adminRequest) return;
             adminList.innerHTML = `<div class="py-16 text-center text-sm text-red-400">${escapeHtml(err.message)}</div>`;
         }
     }
 
     function renderAdminList(sources) {
+        adminSources = sources;
+        const pages = Math.max(1, Math.ceil(sources.length / adminPageSize));
+        adminPage = Math.max(1, Math.min(adminPage, pages));
+        const start = (adminPage - 1) * adminPageSize;
+        const pageSources = sources.slice(start, start + adminPageSize);
         if (!sources.length) {
             adminList.innerHTML = `<div class="py-16 text-center text-sm text-mist-500">无匹配源</div>`;
             return;
@@ -2359,7 +2349,7 @@
                         </tr>
                     </thead>
                     <tbody>
-                        ${sources.slice(0, 200).map(s => `
+                        ${pageSources.map(s => `
                             <tr class="border-b border-white/[0.03] ${s.enabled ? '' : 'opacity-45'}">
                                 <td data-label="状态" class="px-3 py-2.5">${s.enabled ? '启用' : '停用'}</td>
                                 <td data-label="名称" class="source-name px-3 py-2.5">
@@ -2380,8 +2370,23 @@
                             </tr>`).join('')}
                     </tbody>
                 </table>
-                ${sources.length > 200 ? `<div class="border-t border-white/5 px-3 py-2 text-[11px] text-mist-500">仅显示前 200 条，请缩小搜索范围</div>` : ''}
-            </div>`;
+            </div>
+            <nav aria-label="源管理分页" class="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs text-mist-400">
+                <span role="status">共 ${sources.length} 条 · ${start + 1}–${Math.min(start + adminPageSize, sources.length)} 条</span>
+                <button type="button" class="chip disabled:opacity-40" data-admin-page="1" ${adminPage === 1 ? 'disabled' : ''}>首页</button>
+                <button type="button" class="chip disabled:opacity-40" data-admin-page="${adminPage - 1}" ${adminPage === 1 ? 'disabled' : ''}>上一页</button>
+                <span>${adminPage} / ${pages}</span>
+                <button type="button" class="chip disabled:opacity-40" data-admin-page="${adminPage + 1}" ${adminPage === pages ? 'disabled' : ''}>下一页</button>
+                <button type="button" class="chip disabled:opacity-40" data-admin-page="${pages}" ${adminPage === pages ? 'disabled' : ''}>末页</button>
+            </nav>`;
+
+        adminList.querySelectorAll('[data-admin-page]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                adminPage = Number(btn.dataset.adminPage);
+                renderAdminList(adminSources);
+                adminList.scrollIntoView({ block: 'start' });
+            });
+        });
 
         const byName = Object.fromEntries(sources.map(s => [s.name, s]));
         adminList.querySelectorAll('[data-admin-edit]').forEach(btn => {

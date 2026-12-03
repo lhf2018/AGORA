@@ -34,6 +34,7 @@ import filings
 import cognition
 
 app = Flask(__name__)
+app.config['TEMPLATES_AUTO_RELOAD'] = True
 app.config['CACHE_TYPE'] = 'SimpleCache'
 app.config['CACHE_DEFAULT_TIMEOUT'] = 120
 cache = Cache(app)
@@ -1564,6 +1565,23 @@ if __name__ == '__main__':
             initialize_service()
             server.serve_forever()
     else:
+        # Local setup persists across reboots; extensions cannot register native hosts.
+        import subprocess
+        from pathlib import Path
+
+        project = Path(__file__).resolve().parent
+        if sys.platform in ('win32', 'darwin'):
+            if sys.platform == 'win32':
+                registration = ['powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass',
+                                '-File', str(project / 'scripts' / 'install-chrome-host.ps1')]
+                options = {'creationflags': subprocess.CREATE_NO_WINDOW}
+            else:
+                registration = [sys.executable, str(project / 'scripts' / 'install-chrome-host.py')]
+                options = {}
+            try:
+                subprocess.run(registration, cwd=project, check=True, timeout=30, **options)
+            except (OSError, subprocess.SubprocessError) as error:
+                print(f'Chrome 启动器自动配置失败，下次启动将重试: {error}', file=sys.stderr)
         initialize_service()
         # use_reloader=False：避免双进程重复抓取；定时线程已在 bootstrap 中启动
         app.run(debug=True, host='0.0.0.0', port=5000, use_reloader=False)

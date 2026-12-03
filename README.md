@@ -83,29 +83,15 @@ python app.py
 
 ## Chrome 扩展
 
-1. 在仓库目录为当前系统安装依赖并注册 Chrome 启动器。每台电脑只需注册一次。
+1. 首次使用时，Windows 双击项目中的 **`start.bat`**，macOS 双击 **`start.command`**（需要已安装 Python 3）。启动入口会创建虚拟环境、安装依赖，服务启动时自动注册 Chrome 启动器，无需另外运行注册脚本。macOS 若提示无执行权限，先在终端进入项目目录运行 `chmod +x start.command`，或运行 `bash start.command`。
 
-   **Windows（PowerShell）**
-
-   ```powershell
-   py -3 -m venv venv
-   .\venv\Scripts\python.exe -m pip install -r requirements.txt
-   powershell -ExecutionPolicy Bypass -File .\scripts\install-chrome-host.ps1
-   ```
-
-   **macOS（终端）**
-
-   ```bash
-   python3 -m venv venv
-   venv/bin/python -m pip install -r requirements.txt
-   venv/bin/python scripts/install-chrome-host.py
-   ```
+   已有虚拟环境时，也可以直接运行 `venv\Scripts\python.exe app.py`（Windows）或 `venv/bin/python app.py`（macOS），同样会自动配置。Chrome 扩展本身不能写入系统注册表或本地启动器目录，因此首次必须启动一次本地程序；注册会保留，重启电脑后无需重复操作。
 
 2. 在 Chrome 115 或更新版本打开 `chrome://extensions`，启用「开发者模式」。
 3. 点击「加载已解压的扩展程序」，选择仓库中的 `chrome-extension` 目录。已经安装旧版时，点击 Agora 扩展的重新加载按钮。
 4. 完全退出 Chrome 后重新打开。启用了 Agora 扩展的 Chrome 用户配置启动时，会在后台启动本地服务。macOS 可以用 `⌘Q` 完全退出 Chrome。
 
-Agora 默认在后台运行。需要界面时，可从 Chrome 工具栏打开 Agora 侧栏，也可访问 `http://localhost:5000`。服务启动后，关闭侧栏或 Chrome 仍可从网页版访问。移动项目目录后，从新目录重新注册启动器并加载扩展。Windows 也可用 `start.bat` 手动启动，两种系统均可在虚拟环境中运行 `python app.py` 手动启动。
+Agora 默认在后台运行。需要界面时，可从 Chrome 工具栏打开 Agora 侧栏，也可访问 `http://localhost:5000`。服务启动后，关闭侧栏或 Chrome 仍可从网页版访问。移动项目目录后，从新目录运行一次启动入口自动更新注册，并重新加载扩展。Windows 也可用 `start.bat` 手动启动，两种系统均可在虚拟环境中运行 `python app.py` 手动启动。
 
 侧栏默认打开「今日速览」，按北京时间展示当天最多 6 条要点，还可切换到认知、财报、透镜、收藏和源管理。点击「在新标签页打开」可切到完整网页版，使用决策简报的多日视图、分享和导出。同一 Chrome 配置下，通过 `http://localhost:5000` 打开网页版和侧栏时，收藏及已读状态共用。
 

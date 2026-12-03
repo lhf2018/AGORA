@@ -38,7 +38,11 @@ async function startAgora() {
     result = await chrome.runtime.sendNativeMessage('com.agora.local', { action: 'start' });
   } catch (error) {
     console.warn('Agora launcher could not be reached', error);
-    return '请先注册 Chrome 启动器。Windows 运行 scripts/install-chrome-host.ps1，macOS 运行 venv/bin/python scripts/install-chrome-host.py。';
+    const detail = String(error?.message || error);
+    if (detail.includes('not found') || detail.includes('forbidden')) {
+      return '首次使用或移动项目后，请双击项目中的 start.bat（Windows）或 start.command（macOS），自动完成配置。之后重启电脑再打开 Chrome 即可自动启动。';
+    }
+    return '本地启动器连接失败。请运行 start.bat（Windows）或 start.command（macOS）自动修复；仍失败时请查看 Chrome 扩展错误记录。';
   }
   if (!result?.ok || !(await waitForAgora())) {
     return 'Agora 启动失败。请查看 data/chrome-launch.log，或在虚拟环境中运行 python app.py。';
